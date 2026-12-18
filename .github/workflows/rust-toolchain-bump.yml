@@ -1,0 +1,102 @@
+name: rust-toolchain-bump
+
+# Dependabot moves cargo dependencies, actions and base images, but not the
+# compiler pinned in rust-toolchain.toml. This keeps one pull request open that
+# moves the pin to the latest stable Rust. .github/scripts/rust-toolchain-bump.sh
+# describes what it does and what it refuses to do; this file only supplies the
+# identity and the schedule.
+#
+# Identity: a pull request opened with the workflow's own GITHUB_TOKEN does not
+# trigger other workflows, so CI would never run on it, and CI is the whole
+# point of the pull request. The token is minted per run from the ak-bot GitHub
+# App (secrets AK_BOT_APP_ID and AK_BOT_APP_PRIVATE_KEY, the same ones
+# artifact-keeper/ak-bot uses), scoped to this repository and to the two
+# permissions the script needs. With the App secrets absent it falls back to
+# the AK_BOT_TOKEN secret, and with neither the run fails rather than opening
+# a pull request CI will not look at.
+
+on:
+  schedule:
+    # Off the hour for the same reason as the nightly: :00 queues behind every
+    # other scheduled job on GitHub.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report and rewrite in the runner only; push nothing"
+        type: boolean
+        default: false
+
+# The job writes with the minted token, never with GITHUB_TOKEN.
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-toolchain-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # secrets is not an allowed context in a step if; env is.
+      AK_BOT_APP_ID: ${{ secrets.AK_BOT_APP_ID }}
+    steps:
+      - name: Mint a scoped app token
+        id: app
+        if: env.AK_BOT_APP_ID != ''
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ secrets.AK_BOT_APP_ID }}
+          private-key: ${{ secrets.AK_BOT_APP_PRIVATE_KEY }}
+          # No owner or repositories: the token covers this repository only.
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Pick the write identity
+        id: identity
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          HAS_PAT: ${{ secrets.AK_BOT_TOKEN != '' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -n "$APP_TOKEN" ]; then
+            echo "kind=app" >> "$GITHUB_OUTPUT"
+            echo "name=${APP_SLUG}[bot]" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_PAT" = true ]; then
+            echo "kind=pat" >> "$GITHUB_OUTPUT"
+            echo "name=" >> "$GITHUB_OUTPUT"
+          elif [ "$DRY_RUN" = true ]; then
+            echo "kind=none" >> "$GITHUB_OUTPUT"
+            echo "::notice::No AK_BOT_APP_ID or AK_BOT_TOKEN secret; dry run only"
+          else
+            echo "::error::Neither AK_BOT_APP_ID nor AK_BOT_TOKEN is set. A pull request opened with GITHUB_TOKEN would not run CI, so this does not open one."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The token checkout persists is the one git pushes with.
+          token: ${{ steps.app.outputs.token || secrets.AK_BOT_TOKEN || github.token }}
+          fetch-depth: 0
+
+      - name: Bump the toolchain pin
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.AK_BOT_TOKEN }}
+          BOT_NAME: ${{ steps.identity.outputs.name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            .github/scripts/rust-toolchain-bump.sh --dry-run
+            exit 0
+          fi
+          # The account behind the token is the commit author, so the history
+          # says which commits on the branch were automated. For the App that
+          # is its bot user; for a token, whoever owns it.
+          if [ -z "$BOT_NAME" ]; then BOT_NAME=$(gh api user --jq .login); fi
+          id=$(gh api "users/$BOT_NAME" --jq .id)
+          git config user.name "$BOT_NAME"
+          git config user.email "$id+$BOT_NAME@users.noreply.github.com"
+          .github/scripts/rust-toolchain-bump.sh
