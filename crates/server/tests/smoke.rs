@@ -134,7 +134,10 @@ async fn buckets_appear_and_disappear_in_list_buckets() {
     let (_dir, addr) = start().await;
     let c = client(addr, SECRET_KEY);
 
-    assert!(c.list_buckets().send().await.unwrap().buckets().is_empty());
+    assert_eq!(
+        c.list_buckets().send().await.unwrap().buckets(),
+        &[] as &[aws_sdk_s3::types::Bucket]
+    );
 
     c.create_bucket().bucket("first").send().await.unwrap();
     c.create_bucket().bucket("second").send().await.unwrap();

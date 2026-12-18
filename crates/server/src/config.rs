@@ -665,7 +665,7 @@ mod tests {
             (ENV_ROOT_PASSWORD, "secretpassword"),
         ];
         let c = Config::load_from(None, stub_env(&env)).unwrap();
-        assert!(c.virtual_host_domains.is_empty());
+        assert_eq!(c.virtual_host_domains, Vec::<String>::new());
     }
 
     #[test]
@@ -714,7 +714,7 @@ mod tests {
             (ENV_VIRTUAL_HOST_DOMAINS, " , "),
         ];
         let c = Config::load_from(None, stub_env(&env)).unwrap();
-        assert!(c.virtual_host_domains.is_empty());
+        assert_eq!(c.virtual_host_domains, Vec::<String>::new());
     }
 
     /// The likeliest mistake: pasting the port from an endpoint URL. A domain

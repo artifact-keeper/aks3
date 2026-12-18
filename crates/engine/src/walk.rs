@@ -164,14 +164,15 @@ mod tests {
     #[test]
     fn an_absent_tree_holds_no_keys() {
         let root = tempfile::tempdir().unwrap();
-        assert!(sorted_keys(&root.path().join("never-written"))
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            sorted_keys(&root.path().join("never-written")).unwrap(),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
     fn an_empty_tree_holds_no_keys() {
-        assert!(sorted_keys(tree(&[]).path()).unwrap().is_empty());
+        assert_eq!(sorted_keys(tree(&[]).path()).unwrap(), Vec::<String>::new());
     }
 
     #[test]

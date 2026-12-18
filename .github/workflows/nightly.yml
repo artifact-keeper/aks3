@@ -66,8 +66,8 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
-        with: { toolchain: "1.98" }
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with: { toolchain: "1.100" }
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
@@ -206,8 +206,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
-        with: { toolchain: "1.98" }
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with: { toolchain: "1.100" }
       - uses: Swatinem/rust-cache@v2
 
       # Same disk-full arrangement as ci.yml: the loopback filesystem is mounted
