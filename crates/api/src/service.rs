@@ -1806,7 +1806,7 @@ mod tests {
             .expect("list")
             .output;
 
-        assert!(keys_of(&out).is_empty());
+        assert_eq!(keys_of(&out), Vec::<String>::new());
         assert_eq!(out.key_count, Some(0));
         assert_eq!(out.is_truncated, Some(false));
         assert!(out.next_continuation_token.is_none());
@@ -1827,7 +1827,7 @@ mod tests {
             .expect("list")
             .output;
 
-        assert!(keys_of(&out).is_empty());
+        assert_eq!(keys_of(&out), Vec::<String>::new());
         assert_eq!(out.max_keys, Some(0));
     }
 
@@ -1925,8 +1925,8 @@ mod tests {
             .expect("list")
             .output;
 
-        assert!(keys_of(&out).is_empty());
-        assert!(prefixes_of(&out).is_empty());
+        assert_eq!(keys_of(&out), Vec::<String>::new());
+        assert_eq!(prefixes_of(&out), Vec::<String>::new());
         assert_eq!(out.key_count, Some(0));
         assert_eq!(out.is_truncated, Some(false));
     }

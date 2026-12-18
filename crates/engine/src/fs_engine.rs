@@ -1729,7 +1729,7 @@ mod tests {
 
         let (gi, off, len, s) = e.get_object("buk", "empty", None).await.unwrap();
         assert_eq!((gi.size, off, len), (0, 0, 0));
-        assert!(read_all(s).await.is_empty());
+        assert_eq!(read_all(s).await, b"");
         assert!(matches!(
             e.get_object("buk", "empty", Some(ByteRange::From(0))).await,
             Err(EngineError::InvalidRange)
@@ -2470,7 +2470,7 @@ mod tests {
 
         let r = list(&e, "buk", ListParams::default()).await;
         assert!(r.objects.is_empty());
-        assert!(r.common_prefixes.is_empty());
+        assert_eq!(r.common_prefixes, Vec::<String>::new());
         assert!(!r.is_truncated);
     }
 
@@ -2632,7 +2632,7 @@ mod tests {
         )
         .await;
         assert_eq!(r.objects.len(), 5);
-        assert!(r.common_prefixes.is_empty());
+        assert_eq!(r.common_prefixes, Vec::<String>::new());
     }
 
     #[tokio::test]
